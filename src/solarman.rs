@@ -279,9 +279,7 @@ pub fn parse_modbus_read_response(
     if actual_crc != expected_crc {
         return Err(io::Error::new(
             io::ErrorKind::InvalidData,
-            format!(
-                "Modbus CRC mismatch: got 0x{actual_crc:04x}, expected 0x{expected_crc:04x}"
-            ),
+            format!("Modbus CRC mismatch: got 0x{actual_crc:04x}, expected 0x{expected_crc:04x}"),
         ));
     }
 
@@ -321,8 +319,11 @@ pub fn parse_modbus_read_response(
     }
 
     let registers = modbus[3..3 + byte_count]
-        .chunks_exact(2)
-        .map(|pair| u16::from_be_bytes([pair[0], pair[1]]))
+        .as_chunks::<2>()
+        .0
+        .iter()
+        .copied()
+        .map(u16::from_be_bytes)
         .collect();
 
     Ok(V5ModbusResponse {
@@ -336,9 +337,12 @@ async fn with_timeout<T, F>(duration: Duration, fut: F) -> io::Result<T>
 where
     F: std::future::Future<Output = io::Result<T>>,
 {
-    timeout(duration, fut)
-        .await
-        .map_err(|_| io::Error::new(io::ErrorKind::TimedOut, "Solarman logger operation timed out"))?
+    timeout(duration, fut).await.map_err(|_| {
+        io::Error::new(
+            io::ErrorKind::TimedOut,
+            "Solarman logger operation timed out",
+        )
+    })?
 }
 
 async fn read_v5_frame(stream: &mut TcpStream) -> io::Result<Vec<u8>> {
@@ -1166,7 +1170,8 @@ mod tests {
         energy[22] = 0;
         energy[23] = 57815;
 
-        let metrics = InverterMetrics::from_blocks(4280, &status, &grid, &dc, &battery, &energy).unwrap();
+        let metrics =
+            InverterMetrics::from_blocks(4280, &status, &grid, &dc, &battery, &energy).unwrap();
         assert_eq!(metrics.grid_frequency_hz, 50.01);
         assert_eq!(metrics.grid_pcc_power_w, -150.0);
         assert_eq!(metrics.battery_current_a, -0.4);
