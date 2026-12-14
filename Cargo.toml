@@ -6,4 +6,4 @@ edition = "2024"
 [dependencies]
 axum = { version = "0.8.9", default-features = false, features = ["http1", "tokio"] }
 clap = { version = "4.6.10", features = ["derive", "env"] }
-tokio = { version = "1.54.2", default-features = false, features = ["macros", "rt", "net", "time", "sync", "signal"] }
+tokio = { version = "1.54.2", default-features = false, features = ["macros", "rt", "net", "time", "sync", "signal", "io-util"] }
