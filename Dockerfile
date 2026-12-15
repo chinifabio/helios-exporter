@@ -4,13 +4,9 @@ WORKDIR /app
 RUN apk add --no-cache musl-dev
 
 COPY Cargo.toml Cargo.lock ./
-RUN mkdir src \
-    && printf 'fn main() {}\n' > src/main.rs \
-    && cargo build --release --locked \
-    && rm -rf src target/release/helios-exporter target/release/deps/helios_exporter*
-
 COPY src ./src
-RUN cargo build --release --locked
+RUN cargo build --release --locked \
+    && /app/target/release/helios-exporter --version | grep -q '^helios-exporter '
 
 FROM alpine:3 AS runtime
 LABEL org.opencontainers.image.source="https://github.com/chinifabio/helios-exporter" \
@@ -21,6 +17,7 @@ RUN apk add --no-cache libgcc \
     && adduser -S -G helios helios
 
 COPY --from=builder /app/target/release/helios-exporter /usr/local/bin/helios-exporter
+RUN /usr/local/bin/helios-exporter --version | grep -q '^helios-exporter '
 
 USER helios
 EXPOSE 9105
